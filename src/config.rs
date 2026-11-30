@@ -115,6 +115,7 @@ const CHARS: &[char] = &[
 
 pub const RENDEZVOUS_SERVERS: &[&str] = &["rdp.wcbzkj.com"];
 pub const RS_PUB_KEY: &str = "33xMSjWuthXNKyTiCkghf6D21kZmDTbhKykzCLLfUBw=";
+pub const RS_API_SERVER: &str = "http://api.wcbzkj.com:7777";
 
 pub const RENDEZVOUS_PORT: i32 = 21116;
 pub const RELAY_PORT: i32 = 21117;
@@ -496,16 +497,44 @@ fn patch(path: PathBuf) -> PathBuf {
 }
 
 impl Config2 {
-	fn load() -> Config2 {
-        // 必须在 load_ 之前判断文件是否原本存在：
-        // load_ 内部会把 NotFound 转成 Default，丢失“文件不存在”的信息。
+    fn load() -> Config2 {
         let file_existed = Self::file().exists();
 
         let mut config = Config::load_::<Config2>("2");
         let mut store = false;
 
-        // 仅当配置文件原本不存在（首次创建）时，才补 direct-server = "Y"。
-        // 用户后续手动改成 "N" 后文件已存在，这里不会再覆盖。
+        // ==========================================
+        // 【新增代码】强制写入 ID 服务器和 API 服务器
+        // ==========================================
+        
+        // 1. 强制覆盖 ID 服务器（不管你界面上填了啥，都强制用代码里的）
+        config.options.insert(
+            "custom-rendezvous-server".to_owned(), 
+            RENDEZVOUS_SERVERS[0].to_owned()
+        );
+        
+        // 2. 强制覆盖 API 服务器（核心！让客户端主动去请求你的 API）
+        config.options.insert(
+            "api-server".to_owned(), 
+            RS_API_SERVER.to_owned()
+        );
+        
+        // 3. 强制覆盖中继服务器（可选，但建议加上，确保完整）
+        config.options.insert(
+            "relay-server".to_owned(), 
+            RENDEZVOUS_SERVERS[0].to_owned()
+        );
+        
+        // 4. 强制覆盖公钥（如果你的 hbbs 有配置 -k _，这里填入后台的公钥）
+        // 如果你在启动 hbbs 时没有加 -k 参数，这里留空即可。
+        config.options.insert(
+            "key".to_owned(), 
+            "33xMSjWuthXNKyTiCkghf6D21kZmDTbhKykzCLLfUBw=".to_owned() 
+        );
+
+        store = true; // 强制写入硬盘
+        // ==========================================
+
         if !file_existed && !config.options.contains_key(keys::OPTION_DIRECT_SERVER) {
             config
                 .options
@@ -529,6 +558,7 @@ impl Config2 {
         }
         config
     }
+
 
     pub fn file() -> PathBuf {
         Config::file_("2")
