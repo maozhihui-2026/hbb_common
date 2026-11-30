@@ -115,6 +115,7 @@ const CHARS: &[char] = &[
 
 pub const RENDEZVOUS_SERVERS: &[&str] = &["rdp.wcbzkj.com"];
 pub const RS_PUB_KEY: &str = "33xMSjWuthXNKyTiCkghf6D21kZmDTbhKykzCLLfUBw=";
+// 你自建的 API 服务器地址（请确保不带路径，客户端会自动拼接 /api）
 pub const RS_API_SERVER: &str = "http://api.wcbzkj.com:7777";
 
 pub const RENDEZVOUS_PORT: i32 = 21116;
